@@ -1,0 +1,186 @@
+// Patchwatch agent: polls Aikido, writes a vague public security patch log,
+// and rotates low risk repos off the scan list so waiting repos get scanned.
+const http = require('http');
+const { createClient } = require('redis');
+
+const BASE = process.env.AIKIDO_BASE || 'https://app.aikido.dev';
+const CAP = Number(process.env.REPO_CAP || 250);
+const ROTATE_PER_RUN = Number(process.env.ROTATE_PER_RUN || 10);
+const LOOP_MINUTES = Number(process.env.LOOP_MINUTES || 60);
+const PORT = Number(process.env.PORT || 8080);
+const BLOCKING = ['critical', 'high', 'medium'];
+
+const CATEGORY = {
+  open_source: 'a third party library',
+  leaked_secret: 'credential handling',
+  sast: 'application code',
+  iac: 'deployment configuration',
+  surface_monitoring: 'web server configuration',
+  scm_security: 'the build pipeline',
+  mobile: 'the Android app',
+  cloud: 'cloud configuration',
+  eol: 'an outdated runtime',
+  malware: 'a third party library',
+  ai_pentest: 'application behavior',
+};
+
+const redis = createClient({ url: process.env.REDIS_URL });
+redis.on('error', (e) => console.error('redis', e.message));
+
+let token = null;
+let tokenExpires = 0;
+let lastRun = null;
+let running = false;
+
+async function getToken() {
+  if (token && Date.now() < tokenExpires - 60000) return token;
+  const basic = Buffer.from(`${process.env.AIKIDO_CLIENT_ID}:${process.env.AIKIDO_CLIENT_SECRET}`).toString('base64');
+  const r = await fetch(`${BASE}/api/oauth/token`, {
+    method: 'POST',
+    headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ grant_type: 'client_credentials' }),
+  });
+  if (!r.ok) throw new Error(`token ${r.status} ${await r.text()}`);
+  const j = await r.json();
+  token = j.access_token;
+  tokenExpires = Date.now() + (j.expires_in || 3600) * 1000;
+  return token;
+}
+
+async function api(method, path, body) {
+  const t = await getToken();
+  const r = await fetch(`${BASE}/api/public/v1${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!r.ok) throw new Error(`${method} ${path} ${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+async function listRepos(includeInactive) {
+  const out = [];
+  for (let page = 0; page < 100; page++) {
+    const batch = await api('GET', `/repositories/code?per_page=200&page=${page}&include_inactive=${includeInactive}`);
+    const items = Array.isArray(batch) ? batch : batch.repositories || batch.data || [];
+    out.push(...items);
+    if (items.length < 200) break;
+  }
+  return out;
+}
+
+async function exportIssues() {
+  const j = await api('GET', '/issues/export?format=json&filter_status=all');
+  return Array.isArray(j) ? j : j.issues || j.data || [];
+}
+
+function dayOf(ts) {
+  const ms = ts > 1e12 ? ts : ts * 1000;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+async function writePatchLog(issues, activeIds, deactivatedIds) {
+  let added = 0;
+  for (const i of issues) {
+    if (i.status !== 'closed' || !i.closed_at) continue;
+    if (i.type === 'license') continue;
+    if (i.code_repo_id && (!activeIds.has(i.code_repo_id) || deactivatedIds.has(String(i.code_repo_id)))) continue;
+    const isNew = await redis.sAdd('pw:logged-issues', String(i.id));
+    if (!isNew) continue;
+    const where = i.code_repo_name || i.domain_name || i.container_repo_name || 'a service';
+    const what = CATEGORY[i.type] || 'a component';
+    const date = dayOf(i.closed_at);
+    const key = `${date}|${where}|${what}`;
+    const fresh = await redis.sAdd('pw:log-keys', key);
+    if (!fresh) continue;
+    await redis.lPush('pw:log', JSON.stringify({ date, where, text: `Security update to ${what} in ${where}`, severity: i.severity }));
+    added++;
+  }
+  return added;
+}
+
+async function rotate(activeRepos, allRepos, openIssues) {
+  const activeIds = new Set(activeRepos.map((r) => r.id));
+  const waiting = allRepos.filter((r) => !activeIds.has(r.id));
+  const now = Date.now();
+  for (const r of activeRepos) await redis.hSetNX('pw:activated-at', String(r.id), '0');
+
+  const risky = new Set(openIssues.filter((i) => BLOCKING.includes(i.severity) && i.code_repo_id).map((i) => i.code_repo_id));
+  const activatedAt = await redis.hGetAll('pw:activated-at');
+  const lowRisk = activeRepos
+    .filter((r) => r.last_scanned_at && r.last_scanned_at > 0 && !r.scan_error)
+    .filter((r) => {
+      const scannedMs = r.last_scanned_at > 1e12 ? r.last_scanned_at : r.last_scanned_at * 1000;
+      return scannedMs > Number(activatedAt[String(r.id)] || 0);
+    })
+    .filter((r) => !risky.has(r.id))
+    .sort((a, b) => a.last_scanned_at - b.last_scanned_at);
+
+  const off = [];
+  const howMany = Math.min(lowRisk.length, waiting.length, ROTATE_PER_RUN);
+  for (const r of lowRisk.slice(0, howMany)) {
+    await api('POST', '/repositories/code/deactivate', { code_repo_id: r.id });
+    await redis.sAdd('pw:deactivated', String(r.id));
+    await redis.hDel('pw:activated-at', String(r.id));
+    off.push(r.name);
+  }
+
+  const freeSlots = CAP - (activeRepos.length - off.length);
+  const queue = waiting.sort((a, b) => (a.last_scanned_at || -1) - (b.last_scanned_at || -1));
+  const on = [];
+  for (const r of queue.slice(0, Math.max(0, freeSlots))) {
+    await api('POST', '/repositories/code/activate', { code_repo_id: r.id });
+    await redis.sRem('pw:deactivated', String(r.id));
+    await redis.hSet('pw:activated-at', String(r.id), String(now));
+    on.push(r.name);
+  }
+  if (off.length || on.length) {
+    await redis.lPush('pw:rotation', JSON.stringify({ at: new Date().toISOString(), off, on }));
+    await redis.lTrim('pw:rotation', 0, 999);
+  }
+  return { off, on };
+}
+
+async function runOnce() {
+  if (running) return;
+  running = true;
+  try {
+    const [activeRepos, allRepos, issues] = await Promise.all([listRepos(false), listRepos(true), exportIssues()]);
+    const activeIds = new Set(activeRepos.map((r) => r.id));
+    const deactivated = new Set(await redis.sMembers('pw:deactivated'));
+    const added = await writePatchLog(issues, activeIds, deactivated);
+    const openIssues = issues.filter((i) => i.status === 'open');
+    const { off, on } = await rotate(activeRepos, allRepos, openIssues);
+    lastRun = { at: new Date().toISOString(), active: activeRepos.length, total: allRepos.length, open: openIssues.length, logged: added, off, on };
+    console.log('run', JSON.stringify(lastRun));
+  } catch (e) {
+    lastRun = { at: new Date().toISOString(), error: e.message };
+    console.error('run failed', e.message);
+  } finally {
+    running = false;
+  }
+}
+
+function send(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+
+http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/log') {
+      const items = (await redis.lRange('pw:log', 0, 999)).map((s) => JSON.parse(s));
+      return send(res, 200, { updated: lastRun && lastRun.at, entries: items.map(({ date, where, text }) => ({ date, where, text })) });
+    }
+    if (url.pathname === '/health') return send(res, 200, { ok: true, lastRun: lastRun && { at: lastRun.at, error: lastRun.error || null } });
+    send(res, 404, { error: 'not found' });
+  } catch (e) {
+    send(res, 500, { error: 'server error' });
+  }
+}).listen(PORT, async () => {
+  await redis.connect();
+  console.log('patchwatch listening', PORT);
+  runOnce();
+  setInterval(runOnce, LOOP_MINUTES * 60000);
+});
