@@ -9,6 +9,8 @@ const ROTATE_PER_RUN = Number(process.env.ROTATE_PER_RUN || 10);
 const LOOP_MINUTES = Number(process.env.LOOP_MINUTES || 60);
 const PORT = Number(process.env.PORT || 8080);
 const BLOCKING = ['critical', 'high', 'medium'];
+const DOMAIN_CAP = Number(process.env.DOMAIN_CAP || 100);
+const VERCEL_TOKEN = process.env.VERCEL_TOKEN || '';
 
 const CATEGORY = {
   open_source: 'a third party library',
@@ -141,6 +143,59 @@ async function rotate(activeRepos, allRepos, openIssues) {
   return { off, on };
 }
 
+async function vercel(path) {
+  const r = await fetch(`https://api.vercel.com${path}`, { headers: { Authorization: `Bearer ${VERCEL_TOKEN}` } });
+  if (!r.ok) throw new Error(`vercel ${path} ${r.status}`);
+  return r.json();
+}
+
+async function vercelProductionHosts() {
+  const scopes = [''];
+  try {
+    const t = await vercel('/v2/teams?limit=100');
+    for (const team of t.teams || []) scopes.push(`teamId=${team.id}&`);
+  } catch (e) { console.error(e.message); }
+  const hosts = new Set();
+  for (const scope of scopes) {
+    let until = '';
+    for (let page = 0; page < 50; page++) {
+      let j;
+      try { j = await vercel(`/v9/projects?${scope}limit=100${until ? `&until=${until}` : ''}`); } catch (e) { console.error(e.message); break; }
+      for (const pr of j.projects || []) {
+        const aliases = (pr.targets && pr.targets.production && pr.targets.production.alias) || [];
+        const custom = aliases.find((a) => !a.endsWith('.vercel.app'));
+        const pick = custom || aliases.sort((a, b) => a.length - b.length)[0];
+        if (pick) hosts.add(pick.toLowerCase());
+      }
+      if (!j.pagination || !j.pagination.next) break;
+      until = j.pagination.next;
+    }
+  }
+  return [...hosts];
+}
+
+async function syncDomains() {
+  if (!VERCEL_TOKEN) return [];
+  const existing = await api('GET', '/domains');
+  const list = Array.isArray(existing) ? existing : existing.domains || [];
+  const have = new Set(list.map((d) => String(d.domain).replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase()));
+  let room = DOMAIN_CAP - list.length;
+  const added = [];
+  for (const host of await vercelProductionHosts()) {
+    if (room <= 0) break;
+    if (have.has(host)) continue;
+    try {
+      await api('POST', '/domains', { domain: `https://${host}`, kind: 'front_end' });
+      added.push(host);
+      room--;
+    } catch (e) {
+      console.error('domain add stopped', host, e.message);
+      break;
+    }
+  }
+  return added;
+}
+
 async function runOnce() {
   if (running) return;
   running = true;
@@ -151,7 +206,9 @@ async function runOnce() {
     const added = await writePatchLog(issues, activeIds, deactivated);
     const openIssues = issues.filter((i) => i.status === 'open');
     const { off, on } = await rotate(activeRepos, allRepos, openIssues);
-    lastRun = { at: new Date().toISOString(), active: activeRepos.length, total: allRepos.length, open: openIssues.length, logged: added, off, on };
+    let domainsAdded = [];
+    try { domainsAdded = await syncDomains(); } catch (e) { console.error('domain sync', e.message); }
+    lastRun = { at: new Date().toISOString(), active: activeRepos.length, total: allRepos.length, open: openIssues.length, logged: added, off, on, domainsAdded };
     console.log('run', JSON.stringify(lastRun));
   } catch (e) {
     lastRun = { at: new Date().toISOString(), error: e.message };
