@@ -95,7 +95,7 @@ async function codeLeads(owner, name, branch, token) {
   try { tree = await gh(`/repos/${owner}/${name}/git/trees/${branch}?recursive=1`, token); } catch (e) { return leads; }
   const files = (tree.tree || [])
     .filter((n) => n.type === 'blob' && EXT[(n.path.match(/\.[a-z]+$/i) || [''])[0]] && n.size && n.size < MAX_FILE_BYTES)
-    .filter((n) => !/(^|\/)(node_modules|dist|build|vendor|test|tests|__tests__|\.min\.)/i.test(n.path))
+    .filter((n) => !/(^|\/)(node_modules|dist|build|vendor|test|tests|__tests__|spec|fixtures?|examples?|demo|bench|benchmarks?|scripts?|bin)(\/|$)|\.min\.|\.(test|spec)\.[jt]sx?$|_test\.py$|test_[^/]*\.py$/i.test(n.path))
     .slice(0, MAX_FILES);
   for (const f of files) {
     const lang = EXT[(f.path.match(/\.[a-z]+$/i) || [''])[0]];
@@ -122,12 +122,18 @@ function score(codeLeadsArr, reporting) {
 async function targets(token) {
   const list = (process.env.HUNT_WATCHLIST || '').split(',').map((s) => s.trim()).filter(Boolean);
   const out = list.map((fn) => ({ owner: fn.split('/')[0], name: fn.split('/')[1] })).filter((t) => t.owner && t.name);
-  const q = process.env.HUNT_SEARCH;
-  if (q && out.length < 50) {
+  const queries = (process.env.HUNT_SEARCH || '').split('||').map((s) => s.trim()).filter(Boolean);
+  const seen = new Set(out.map((t) => `${t.owner}/${t.name}`));
+  for (const q of queries) {
     try {
-      const j = await gh(`/search/repositories?q=${encodeURIComponent(q)}&sort=updated&per_page=${50 - out.length}`, token);
-      for (const r of j.items || []) out.push({ owner: r.owner.login, name: r.name, default_branch: r.default_branch });
-    } catch (e) { /* skip */ }
+      const j = await gh(`/search/repositories?q=${encodeURIComponent(q)}&sort=updated&per_page=40`, token);
+      for (const r of j.items || []) {
+        const k = `${r.owner.login}/${r.name}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push({ owner: r.owner.login, name: r.name, default_branch: r.default_branch });
+      }
+    } catch (e) { console.error('hunt search', e.message); }
   }
   return out;
 }
@@ -136,6 +142,8 @@ async function runHunt(redis) {
   const token = process.env.GITHUB_HUNT_TOKEN || '';
   const started = new Date().toISOString();
   const found = [];
+  const old = await redis.hGetAll('pw:hunt');
+  for (const [k, v] of Object.entries(old)) { if (JSON.parse(v).status === 'new') await redis.hDel('pw:hunt', k); }
   for (const t of await targets(token)) {
     try {
       let branch = t.default_branch;
@@ -144,7 +152,7 @@ async function runHunt(redis) {
       const code = await codeLeads(t.owner, t.name, branch, token);
       const deps = await osvLeads(t.owner, t.name, branch, token);
       const sc = score(code, reporting);
-      if (sc <= 0 && !deps.length) continue;
+      if (!code.length) continue;
       const id = `${t.owner}/${t.name}`;
       const rec = { id, repo: id, branch, reporting, score: sc, code, deps, foundAt: started, status: (await redis.hGet('pw:hunt-status', id)) || 'new' };
       found.push(rec);
