@@ -49,13 +49,23 @@ async function getToken() {
   return token;
 }
 
-async function api(method, path, body) {
+let lastCall = 0;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function api(method, path, body, retried) {
+  const wait = lastCall + 3500 - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastCall = Date.now();
   const t = await getToken();
   const r = await fetch(`${BASE}/api/public/v1${path}`, {
     method,
     headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (r.status === 429 && !retried) {
+    await sleep(65000);
+    return api(method, path, body, true);
+  }
   if (!r.ok) throw new Error(`${method} ${path} ${r.status} ${await r.text()}`);
   return r.json();
 }
@@ -200,7 +210,9 @@ async function runOnce() {
   if (running) return;
   running = true;
   try {
-    const [activeRepos, allRepos, issues] = await Promise.all([listRepos(false), listRepos(true), exportIssues()]);
+    const activeRepos = await listRepos(false);
+    const allRepos = await listRepos(true);
+    const issues = await exportIssues();
     const activeIds = new Set(activeRepos.map((r) => r.id));
     const deactivated = new Set(await redis.sMembers('pw:deactivated'));
     const added = await writePatchLog(issues, activeIds, deactivated);
