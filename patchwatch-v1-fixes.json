@@ -409,6 +409,38 @@
       "severity": "high",
       "summary": "Server now sends standard security headers",
       "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "kat-chat",
+      "area": "a third party library",
+      "severity": "medium",
+      "summary": "Updated Rust dependencies",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-10-23-orange-smash",
+      "area": "a third party library",
+      "severity": "high",
+      "summary": "Locked Rust dependencies to patched versions",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "pajamastan-warrants",
+      "area": "deployment configuration",
+      "severity": "medium",
+      "summary": "Container runs as a non root user",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-10-18-orange-testbed",
+      "area": "the build pipeline",
+      "severity": "medium",
+      "summary": "Hardened pull request verification workflow",
+      "commit": ""
     }
   ],
   "reviewed_not_vulnerable": [
@@ -441,6 +473,11 @@
       "date": "2026-12-05",
       "finding": "Duplicate findings in itchy-troll scout folder",
       "result": "Mirror of other repos; excluded so each issue is tracked once at its source"
+    },
+    {
+      "date": "2026-12-05",
+      "finding": "HTML written into the page (spot checked printscout, algorithm-albatross, estate-dossier, heckle-troll, conveyor-sim)",
+      "result": "Outside text already escaped before display"
     }
   ]
 }
