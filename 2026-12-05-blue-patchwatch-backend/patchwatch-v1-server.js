@@ -2,11 +2,14 @@
 // and rotates low risk repos off the scan list so waiting repos get scanned.
 const http = require('http');
 const { createClient } = require('redis');
+const { runHunt, advisoryDraft } = require('./patchwatch-hunter-v1');
 
 const BASE = process.env.AIKIDO_BASE || 'https://app.aikido.dev';
 const CAP = Number(process.env.REPO_CAP || 250);
 const ROTATE_PER_RUN = Number(process.env.ROTATE_PER_RUN || 10);
 const LOOP_MINUTES = Number(process.env.LOOP_MINUTES || 60);
+const HUNT_HOURS = Number(process.env.HUNT_HOURS || 24);
+const HUNT_KEY = process.env.HUNT_KEY || '';
 const PORT = Number(process.env.PORT || 8080);
 const BLOCKING = ['critical', 'high', 'medium'];
 const DOMAIN_CAP = Number(process.env.DOMAIN_CAP || 100);
@@ -230,6 +233,33 @@ async function runOnce() {
   }
 }
 
+let huntRunning = false;
+async function huntOnce() {
+  if (huntRunning || !HUNT_KEY) return;
+  huntRunning = true;
+  try { await runHunt(redis); } catch (e) { console.error('hunt failed', e.message); } finally { huntRunning = false; }
+}
+
+async function forkRepo(fullName) {
+  const token = process.env.GITHUB_HUNT_TOKEN;
+  if (!token) throw new Error('no token');
+  const [owner, name] = fullName.split('/');
+  const r = await fetch(`https://api.github.com/repos/${owner}/${name}/forks`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'patchwatch-hunter' },
+  });
+  if (!r.ok && r.status !== 202) throw new Error(`fork ${r.status}`);
+  return true;
+}
+
+async function huntList() {
+  const all = await redis.hGetAll('pw:hunt');
+  return Object.values(all).map((s) => JSON.parse(s))
+    .filter((r) => r.status !== 'dismissed')
+    .sort((a, b) => b.score - a.score)
+    .map((r) => ({ repo: r.repo, score: r.score, status: r.status, reporting: r.reporting, leads: (r.code || []).map((c) => ({ label: c.label, file: c.file, line: c.line })), deps: (r.deps || []).length }));
+}
+
 function send(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
@@ -243,6 +273,27 @@ http.createServer(async (req, res) => {
       return send(res, 200, { updated: lastRun && lastRun.at, entries: items.map(({ date, where, text }) => ({ date, where, text })) });
     }
     if (url.pathname === '/health') return send(res, 200, { ok: true, lastRun: lastRun && { at: lastRun.at, error: lastRun.error || null } });
+
+    if (url.pathname.startsWith('/hunt')) {
+      if (!HUNT_KEY || url.searchParams.get('key') !== HUNT_KEY) return send(res, 403, { error: 'forbidden' });
+      const repo = url.searchParams.get('repo');
+      if (url.pathname === '/hunt') return send(res, 200, { candidates: await huntList() });
+      if (url.pathname === '/hunt/run') { huntOnce(); return send(res, 200, { started: true }); }
+      if (url.pathname === '/hunt/draft' && repo) {
+        const rec = await redis.hGet('pw:hunt', repo);
+        if (!rec) return send(res, 404, { error: 'unknown repo' });
+        return send(res, 200, { draft: advisoryDraft(JSON.parse(rec)) });
+      }
+      if (url.pathname === '/hunt/dismiss' && repo) { await redis.hSet('pw:hunt-status', repo, 'dismissed'); const r = await redis.hGet('pw:hunt', repo); if (r) { const o = JSON.parse(r); o.status = 'dismissed'; await redis.hSet('pw:hunt', repo, JSON.stringify(o)); } return send(res, 200, { ok: true }); }
+      if (url.pathname === '/hunt/confirm' && repo) {
+        try { await forkRepo(repo); } catch (e) { return send(res, 502, { error: `fork failed: ${e.message}` }); }
+        await redis.hSet('pw:hunt-status', repo, 'confirmed');
+        const r = await redis.hGet('pw:hunt', repo); if (r) { const o = JSON.parse(r); o.status = 'confirmed'; await redis.hSet('pw:hunt', repo, JSON.stringify(o)); }
+        return send(res, 200, { ok: true, forked: repo });
+      }
+      return send(res, 404, { error: 'not found' });
+    }
+
     send(res, 404, { error: 'not found' });
   } catch (e) {
     send(res, 500, { error: 'server error' });
@@ -252,4 +303,6 @@ http.createServer(async (req, res) => {
   console.log('patchwatch listening', PORT);
   runOnce();
   setInterval(runOnce, LOOP_MINUTES * 60000);
+  huntOnce();
+  setInterval(huntOnce, HUNT_HOURS * 3600000);
 });
