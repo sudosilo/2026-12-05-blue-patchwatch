@@ -1,0 +1,18 @@
+{
+  "note": "Fixes pushed from Aikido findings. Patchwatch adds each one to the public log once Aikido rescans and closes it.",
+  "fixes": [
+    { "date": "2026-12-05", "repo": "mohavetech-website", "where": "mohave.wtf", "area": "web server configuration", "severity": "critical", "summary": "Added content security policy and anti clickjacking headers", "commit": "c349202" },
+    { "date": "2026-12-05", "repo": "pajamastan-warrants", "area": "a third party library", "severity": "critical", "summary": "Upgraded web framework and its request handling library", "commit": "e5a8281" },
+    { "date": "2026-12-05", "repo": "arcade-backend", "area": "a third party library", "severity": "high", "summary": "Upgraded web server and blockchain client libraries", "commit": "7e5a4b6" },
+    { "date": "2026-12-05", "repo": "matops-backend", "area": "a third party library", "severity": "high", "summary": "Upgraded mail library and request parsing libraries", "commit": "5e55b36" },
+    { "date": "2026-12-05", "repo": "qsr-tracker-backend", "area": "a third party library", "severity": "high", "summary": "Upgraded archive, XML parsing and scheduler libraries", "commit": "48e5f3f" },
+    { "date": "2026-12-05", "repo": "a-canticle-for-pajamastan", "area": "a third party library", "severity": "high", "summary": "Upgraded websocket library", "commit": "b45da43" },
+    { "date": "2026-12-05", "repo": "signal-snapshot-backend", "area": "a third party library", "severity": "high", "summary": "Upgraded web framework", "commit": "c817e85" },
+    { "date": "2026-12-05", "repo": "sound-bender", "area": "a third party library and deployment configuration", "severity": "medium", "summary": "Upgraded upload handling and audio math libraries, container now runs as a non root user", "commit": "0e98e33" }
+  ],
+  "reviewed_not_vulnerable": [
+    { "date": "2026-12-05", "finding": "JSON web tokens in many repos", "result": "Supabase anon keys, public by design" },
+    { "date": "2026-12-05", "finding": "Secrets in heckle-troll log", "result": "Git commit hashes" },
+    { "date": "2026-12-05", "finding": "Secret in 2026-11-28-blue-trebuchet", "result": "Save slot name" }
+  ]
+}
