@@ -225,6 +225,190 @@
       "severity": "high",
       "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
       "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "nota-city",
+      "area": "a third party library",
+      "severity": "high",
+      "summary": "Upgraded request, routing and form libraries",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "rie-api",
+      "area": "a third party library",
+      "severity": "medium",
+      "summary": "Upgraded request parsing libraries",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "datacenter-osint",
+      "area": "a third party library",
+      "severity": "medium",
+      "summary": "Upgraded Redis client",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "topo-wars-server",
+      "area": "application code",
+      "severity": "high",
+      "summary": "Battle tokens now compared in constant time",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-11-25-blue-cliprig",
+      "area": "the Android app",
+      "severity": "high",
+      "summary": "Turned off file and content access in WebViews",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "mohave-browser",
+      "area": "the Android app",
+      "severity": "high",
+      "summary": "System only certificate trust, no cleartext, backups off",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "artifactium",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "mind-globe",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "nota-city",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "ordersim",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "delivery-twin-violet",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "delivery-twin",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "field-twin-violet-api",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "field-twin",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "skwiggle-backend",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-11-17-orange-campusapi",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "ebutuoy-backend",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "rie-api",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "matops-backend",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "mohavetech-contracts-api",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "skwiggle-mint-pin",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "qsr-tracker-backend",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "datacenter-osint",
+      "area": "web server configuration",
+      "severity": "high",
+      "summary": "Server now sends standard security headers",
+      "commit": ""
     }
   ],
   "reviewed_not_vulnerable": [
