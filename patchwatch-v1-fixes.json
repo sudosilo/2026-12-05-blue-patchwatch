@@ -73,6 +73,158 @@
       "severity": "medium",
       "summary": "Revoked a third party API key found in old git history",
       "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "control-troll",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-11-25-blue-cliprig",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-12-04-blue-cydgame",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "ascend",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-11-24-green-filecensus",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "delivery-twin",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "field-twin",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-10-23-orange-smash",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "kat-chat",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "mohave-browser",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-12-03-green-espilo",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-11-04-orange-hush",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "purple-agent",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "2026-11-28-orange-bobaloyalty",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "field-twin-violet-api",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "mill-ionaire",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "mohavetech-website",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "heckle-troll",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "itchy-troll",
+      "area": "the build pipeline",
+      "severity": "high",
+      "summary": "Hardened GitHub Actions: pinned third party actions, scoped token permissions, explicit checkout credentials",
+      "commit": ""
     }
   ],
   "reviewed_not_vulnerable": [
