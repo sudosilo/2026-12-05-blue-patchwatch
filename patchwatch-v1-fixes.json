@@ -65,6 +65,14 @@
       "severity": "medium",
       "summary": "Upgraded upload handling and audio math libraries, container now runs as a non root user",
       "commit": "0e98e33"
+    },
+    {
+      "date": "2026-12-05",
+      "repo": "mission-operator",
+      "area": "credential handling",
+      "severity": "medium",
+      "summary": "Revoked a third party API key found in old git history",
+      "commit": ""
     }
   ],
   "reviewed_not_vulnerable": [
